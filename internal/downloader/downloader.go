@@ -76,6 +76,12 @@ func (d *Downloader) Download(ctx context.Context, url string, desiredHash strin
 	if _, err := io.Copy(io.MultiWriter(out, hasher), progress); err != nil {
 		return "", fmt.Errorf("failed to write %s: %w", tmp, err)
 	}
+
+	computedHash := hex.EncodeToString(hasher.Sum(nil))
+	if desiredHash != "" && computedHash != desiredHash {
+		return "", fmt.Errorf("hash mismatch for %s: expected %s, got %s", url, desiredHash, computedHash)
+	}
+
 	if err := os.Rename(tmp, dstPath); err != nil {
 		return "", fmt.Errorf("failed to rename %s to %s: %w", tmp, dstPath, err)
 	}
@@ -87,7 +93,7 @@ func (d *Downloader) Download(ctx context.Context, url string, desiredHash strin
 		}
 	}
 
-	return hex.EncodeToString(hasher.Sum(nil)), nil
+	return computedHash, nil
 }
 
 type progressReader struct {
